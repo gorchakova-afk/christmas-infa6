@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Врятуй Різдво! — Растрова і векторна графіка (6 клас)</title>
+  <!-- Шрифти Nunito та Comfortaa з Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-night-top: #07132b;
+      --bg-night-mid: #102a54;
+      --bg-night-bot: #1f4b7a;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --text-dark: #17253d;
+      --accent-red: #e53935;
+      --accent-red-dark: #b71c1c;
+      --accent-green: #2e9e4f;
+      --accent-green-dark: #1b6b33;
+      --accent-gold: #f5b400;
+      --accent-gold-dark: #c98a00;
+      --accent-blue: #2563eb;
+      --accent-blue-dark: #1d4ed8;
+      --shadow-lg: 0 20px 45px rgba(4, 15, 38, 0.45);
+      --radius-xl: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--text-dark);
+      background: linear-gradient(180deg, var(--bg-night-top) 0%, var(--bg-night-mid) 55%, var(--bg-night-bot) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Полотна для снігу та конфеті */
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 1; }
+    #confetti-canvas { z-index: 60; }
+
+    /* Декоративний фон: місяць, засніжене містечко, ялинки */
+    .scenery-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .moon {
+      position: absolute;
+      top: 52px;
+      right: 7%;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #fffde7, #fde047 65%, #f59e0b);
+      box-shadow: 0 0 40px rgba(253, 224, 71, 0.55);
+    }
+    .town-svg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+    }
+
+    /* Різдвяна гірлянда зверху */
+    .garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 12px;
+    }
+    .garland::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #1c2833;
+      border-radius: 99px;
+    }
+    .bulb {
+      position: relative;
+      top: 10px;
+      width: 16px;
+      height: 22px;
+      border-radius: 50% 50% 55% 55%;
+      animation: twinkle 1.8s infinite alternate ease-in-out;
+    }
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 4px;
+      width: 8px;
+      height: 6px;
+      background: #2c3e50;
+      border-radius: 2px;
+    }
+    .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 14px #ff4d4d; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ffd93d; box-shadow: 0 0 14px #ffd93d; animation-delay: 0.45s; }
+    .bulb:nth-child(4n+3) { background: #4ade80; box-shadow: 0 0 14px #4ade80; animation-delay: 0.9s; }
+    .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 14px #38bdf8; animation-delay: 1.35s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.55; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Основний контейнер */
+    .app-wrapper {
+      position: relative;
+      z-index: 5;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 58px 16px 40px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen {
+      width: 100%;
+      display: none;
+      animation: fadeInUp 0.45s ease;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      border: 4px solid rgba(255, 255, 255, 0.85);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Кнопки */
+    .btn {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 1.12rem;
+      padding: 14px 28px;
+      border-radius: 18px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .btn:active { transform: translateY(2px); }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ef5350 0%, #d32f2f 100%);
+      color: #fff;
+      box-shadow: 0 6px 0 var(--accent-red-dark), 0 12px 24px rgba(211, 47, 47, 0.35);
+    }
+    .btn-green {
+      background: linear-gradient(180deg, #43b864 0%, #248f43 100%);
+      color: #fff;
+      box-shadow: 0 6px 0 var(--accent-green-dark), 0 10px 20px rgba(36, 143, 67, 0.3);
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #ffd54f 0%, #f59e0b 100%);
+      color: #3d2200;
+      box-shadow: 0 6px 0 var(--accent-gold-dark), 0 10px 20px rgba(245, 158, 11, 0.3);
+    }
+    .btn-big {
+      font-size: 1.35rem;
+      padding: 18px 40px;
+      border-radius: 22px;
+    }
+
+    .sound-toggle {
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 6px 14px;
+      border-radius: 99px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .sound-toggle:hover { background: rgba(255, 255, 255, 0.28); transform: scale(1.04); }
+
+    /* Стартовий екран */
+    .start-card {
+      text-align: center;
+      padding: 36px 28px;
+      background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+    }
+    .game-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 8px 18px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+      border: 2px solid #bae6fd;
+    }
+    .hero-title {
+      font-family: 'Comfortaa', 'Nunito', sans-serif;
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-weight: 700;
+      color: #c62828;
+      margin: 6px 0 14px;
+      text-shadow: 0 3px 0 rgba(255, 213, 79, 0.45);
+      line-height: 1.15;
+    }
+    .hero-subtitle {
+      font-size: clamp(1.08rem, 2.2vw, 1.28rem);
+      color: #334155;
+      max-width: 720px;
+      margin: 0 auto 22px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+    .start-scene {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin: 18px 0 28px;
+    }
+    .mascot-box {
+      width: 220px;
+      height: 220px;
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .story-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 350px;
+      text-align: left;
+    }
+    .story-pill {
+      background: #fff;
+      border: 2px solid #dbeafe;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-weight: 700;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.08);
+    }
+
+    /* Верхня панель гри */
+    .hud-card {
+      background: rgba(15, 36, 74, 0.88);
+      backdrop-filter: blur(8px);
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-radius: 24px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .hud-stats-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .hud-stat {
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 14px;
+      border-radius: 99px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4ade80, #fde047, #fb923c);
+      border-radius: 99px;
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Полиця з 10 подарунками */
+    .gifts-shelf {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+    }
+    .gift-slot {
+      position: relative;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px dashed rgba(255, 255, 255, 0.32);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      transition: transform 0.35s ease, background 0.35s ease;
+    }
+    .gift-slot .slot-num {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.5);
+    }
+    .gift-slot.unlocked {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      border: 2px solid #fff;
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.7);
+      animation: giftPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes giftPop {
+      0% { transform: scale(0.4) rotate(-18deg); }
+      60% { transform: scale(1.22) rotate(8deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* Макет завдання */
+    .task-layout {
+      display: grid;
+      grid-template-columns: 1fr 190px;
+      gap: 20px;
+      align-items: start;
+    }
+    .task-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .task-pill {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 900;
+      font-size: 0.98rem;
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 2px solid #fecaca;
+    }
+    .task-type-badge {
+      background: #ede9fe;
+      color: #6d28d9;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 6px 14px;
+      border-radius: 99px;
+    }
+    .task-question {
+      font-size: clamp(1.25rem, 2.5vw, 1.62rem);
+      font-weight: 900;
+      color: #0f172a;
+      margin: 8px 0 18px;
+      line-height: 1.35;
+    }
+
+    /* Персонаж-коментатор */
+    .companion-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: #f0f9ff;
+      border: 2px solid #bae6fd;
+      border-radius: 22px;
+      padding: 14px 10px;
+    }
+    .companion-svg {
+      width: 140px;
+      height: 140px;
+      transition: transform 0.3s ease;
+    }
+    .companion-svg.shake { animation: mascotShake 0.45s ease; }
+    .companion-svg.happy { animation: mascotJump 0.55s ease; }
+    @keyframes mascotShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-5deg); }
+      50% { transform: translateX(8px) rotate(5deg); }
+      75% { transform: translateX(-6px) rotate(-3deg); }
+    }
+    @keyframes mascotJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-16px) scale(1.08); }
+    }
+    .companion-speech {
+      margin-top: 8px;
+      background: #fff;
+      border: 2px solid #93c5fd;
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      line-height: 1.35;
+    }
+
+    /* Варіанти відповідей */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .options-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 15px 18px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.16s ease;
+    }
+    .option-btn:hover { border-color: #3b82f6; background: #eff6ff; transform: translateY(-2px); }
+    .option-btn.selected {
+      border-color: #2563eb;
+      background: #dbeafe;
+      color: #1e3a8a;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+    .option-btn .opt-letter {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+    .option-btn.selected .opt-letter { background: #2563eb; color: #fff; }
+
+    /* Завдання 5: Встановлення відповідності */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .match-col-title {
+      font-weight: 900;
+      font-size: 0.92rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .match-btn {
+      width: 100%;
+      padding: 13px 16px;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #1e293b;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .match-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+    .match-btn.active { border-color: #2563eb; background: #dbeafe; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); }
+    .match-btn.paired-1 { border-color: #2563eb; background: #dbeafe; color: #1e40af; }
+    .match-btn.paired-2 { border-color: #9333ea; background: #f3e8ff; color: #6b21a8; }
+    .match-btn.paired-3 { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .match-btn.paired-4 { border-color: #16a34a; background: #dcfce7; color: #166534; }
+    .pairs-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 26px;
+    }
+    .pair-chip {
+      background: #e0f2fe;
+      border: 2px solid #7dd3fc;
+      color: #0c4a6e;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    /* Завдання 6: Сортування по кошиках */
+    .sort-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .sort-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    .sort-label {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sort-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .basket-btn {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.96rem;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .basket-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+    .basket-btn.selected-raster {
+      border-color: #ea580c;
+      background: #ffedd5;
+      color: #9a3412;
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.2);
+    }
+    .basket-btn.selected-vector {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #166534;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+    }
+
+    /* Завдання 8: Текстове поле */
+    .text-input-wrap {
+      margin-bottom: 18px;
+    }
+    .game-input {
+      width: 100%;
+      max-width: 420px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      padding: 14px 20px;
+      border-radius: 16px;
+      border: 3px solid #93c5fd;
+      background: #f8fafc;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .game-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+      background: #fff;
+    }
+    .input-hint {
+      margin-top: 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    /* Завдання 9: Візуальне порівняння SVG */
+    .visual-compare {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .visual-card {
+      background: #f8fafc;
+      border: 4px solid #cbd5e1;
+      border-radius: 22px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .visual-card:hover { border-color: #3b82f6; background: #eff6ff; transform: translateY(-3px); }
+    .visual-card.selected {
+      border-color: #2563eb;
+      background: #dbeafe;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22);
+    }
+    .visual-card svg {
+      width: 100%;
+      max-width: 180px;
+      height: 170px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 2px solid #e2e8f0;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .visual-title {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    /* Дії та зворотний зв'язок */
+    .task-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .feedback-box {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      line-height: 1.45;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      animation: fadeInUp 0.25s ease;
+    }
+    .feedback-box.show { display: flex; }
+    .feedback-box.error {
+      background: #fef2f2;
+      border: 3px solid #fca5a5;
+      color: #991b1b;
+    }
+    .feedback-box.success {
+      background: #f0fdf4;
+      border: 3px solid #86efac;
+      color: #166534;
+    }
+    .feedback-emoji { font-size: 2rem; flex-shrink: 0; }
+
+    /* Модальне вікно відкриття подарунка */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 17, 38, 0.72);
+      backdrop-filter: blur(5px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .gift-modal {
+      background: linear-gradient(180deg, #fffdf5 0%, #fff7ed 100%);
+      border: 5px solid #fbbf24;
+      border-radius: 30px;
+      max-width: 460px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      animation: giftPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .gift-stage {
+      position: relative;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+    .gift-glow {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(253, 224, 71, 0.85) 0%, rgba(253, 224, 71, 0) 70%);
+      animation: pulseGlow 1.4s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { transform: scale(0.9); opacity: 0.7; }
+      to { transform: scale(1.25); opacity: 1; }
+    }
+    .gift-box-anim { position: relative; width: 110px; height: 110px; }
+    .gift-lid {
+      transform-origin: left bottom;
+      animation: openLid 0.7s ease forwards 0.25s;
+    }
+    @keyframes openLid {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-38px) rotate(-32deg); }
+    }
+    .gift-surprise {
+      position: absolute;
+      font-size: 3.1rem;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      animation: popSurprise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards 0.4s;
+    }
+    @keyframes popSurprise {
+      0% { transform: translateX(-50%) translateY(30px) scale(0); opacity: 0; }
+      100% { transform: translateX(-50%) translateY(-16px) scale(1.1); opacity: 1; }
+    }
+    .gift-modal h2 {
+      font-family: 'Comfortaa', sans-serif;
+      color: #b45309;
+      margin: 6px 0 8px;
+      font-size: 1.7rem;
+    }
+    .gift-modal p {
+      color: #451a03;
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0 0 20px;
+      line-height: 1.45;
+    }
+
+    /* Фінальний екран */
+    .finish-card {
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #fefce8 100%);
+      border: 5px solid #facc15;
+    }
+    .certificate {
+      background: #fff;
+      border: 4px dashed #f59e0b;
+      border-radius: 22px;
+      padding: 24px 20px;
+      margin: 18px auto 22px;
+      max-width: 680px;
+      box-shadow: inset 0 0 28px rgba(251, 191, 36, 0.18);
+    }
+    .cert-title {
+      font-family: 'Comfortaa', sans-serif;
+      color: #b91c1c;
+      font-size: clamp(1.4rem, 3.2vw, 2.1rem);
+      margin: 8px 0;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+    .stat-badge {
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 12px 20px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 1.08rem;
+    }
+
+    /* Адаптивність */
+    @media (max-width: 780px) {
+      .task-layout { grid-template-columns: 1fr; }
+      .companion-panel { flex-direction: row; text-align: left; gap: 12px; padding: 10px 14px; }
+      .companion-svg { width: 82px; height: 82px; flex-shrink: 0; }
+      .options-grid.two-col, .visual-compare, .match-grid { grid-template-columns: 1fr; }
+      .gifts-shelf { grid-template-columns: repeat(5, 1fr); }
+      .glass-card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Фон: місяць і засніжене містечко -->
+  <div class="scenery-bg" aria-hidden="true">
+    <div class="moon"></div>
+    <svg class="town-svg" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path d="M0,150 Q260,80 540,145 T1100,130 T1440,140 L1440,220 L0,220 Z" fill="#dbeafe" opacity="0.92"/>
+      <path d="M0,175 Q340,120 720,172 T1440,155 L1440,220 L0,220 Z" fill="#ffffff"/>
+      <g transform="translate(80, 95)">
+        <rect x="26" y="65" width="12" height="22" fill="#5d4037"/>
+        <polygon points="32,0 4,38 60,38" fill="#15803d"/>
+        <polygon points="32,18 0,58 64,58" fill="#166534"/>
+        <polygon points="32,38 -4,75 68,75" fill="#14532d"/>
+      </g>
+      <g transform="translate(175, 115) scale(0.8)">
+        <rect x="26" y="65" width="12" height="22" fill="#5d4037"/>
+        <polygon points="32,0 4,38 60,38" fill="#16a34a"/>
+        <polygon points="32,18 0,58 64,58" fill="#15803d"/>
+        <polygon points="32,38 -4,75 68,75" fill="#166534"/>
+      </g>
+      <g transform="translate(300, 108)">
+        <rect x="0" y="34" width="94" height="62" rx="4" fill="#7c2d12"/>
+        <polygon points="-10,38 47,0 104,38" fill="#f8fafc"/>
+        <rect x="14" y="50" width="22" height="22" rx="3" fill="#fde047"/>
+        <rect x="58" y="50" width="22" height="22" rx="3" fill="#fde047"/>
+        <rect x="39" y="64" width="16" height="32" rx="2" fill="#451a03"/>
+      </g>
+      <g transform="translate(990, 102)">
+        <rect x="0" y="36" width="110" height="68" rx="4" fill="#1e3a8a"/>
+        <polygon points="-12,40 55,0 122,40" fill="#f8fafc"/>
+        <rect x="16" y="54" width="24" height="24" rx="3" fill="#fef08a"/>
+        <rect x="70" y="54" width="24" height="24" rx="3" fill="#fef08a"/>
+        <rect x="46" y="68" width="18" height="36" rx="2" fill="#0f172a"/>
+      </g>
+      <g transform="translate(1200, 100)">
+        <rect x="26" y="65" width="12" height="22" fill="#5d4037"/>
+        <polygon points="32,0 4,38 60,38" fill="#15803d"/>
+        <polygon points="32,18 0,58 64,58" fill="#166534"/>
+        <polygon points="32,38 -4,75 68,75" fill="#14532d"/>
+      </g>
+      <g transform="translate(1310, 118) scale(0.85)">
+        <rect x="26" y="65" width="12" height="22" fill="#5d4037"/>
+        <polygon points="32,0 4,38 60,38" fill="#16a34a"/>
+        <polygon points="32,18 0,58 64,58" fill="#15803d"/>
+        <polygon points="32,38 -4,75 68,75" fill="#166534"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Різдвяна гірлянда -->
+  <div class="garland" aria-hidden="true" id="garland"></div>
+
+  <!-- Полотна анімацій -->
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="app-wrapper">
+    <!-- ================= СТАРТОВИЙ ЕКРАН ================= -->
+    <section id="screen-start" class="screen active">
+      <div class="glass-card start-card">
+        <div class="game-badge">💻 Інформатика • 6 клас • Растрова і векторна графіка</div>
+        <h1 class="hero-title">Врятуй Різдво! 🎄</h1>
+        <p class="hero-subtitle">
+          Ой-ой! Зелений пухнастий бешкетник викрав <strong>10 різдвяних подарунків</strong>!
+          Виконай 10 цікавих завдань про растрові та векторні зображення, щоб повернути кожен подарунок і врятувати свято!
+        </p>
+
+        <div class="start-scene">
+          <div class="mascot-box" aria-label="Зелений пухнастий бешкетник">
+            <svg viewBox="0 0 220 220" width="100%" height="100%">
+              <ellipse cx="110" cy="202" rx="58" ry="12" fill="rgba(15,23,42,0.18)"/>
+              <path d="M58,132 C50,165 62,196 110,196 C158,196 170,165 162,132 C156,108 138,104 110,104 C82,104 64,108 58,132 Z" fill="#54b948"/>
+              <ellipse cx="110" cy="154" rx="34" ry="30" fill="#8ce06c"/>
+              <rect x="74" y="114" width="72" height="16" rx="8" fill="#e53935"/>
+              <path d="M126,126 L142,160 L122,158 L112,126 Z" fill="#d32f2f"/>
+              <path d="M58,92 C50,62 72,38 110,38 C148,38 170,62 162,92 C166,108 150,124 110,124 C70,124 54,108 58,92 Z" fill="#54b948"/>
+              <path d="M56,92 L45,86 L54,80 L48,72 L60,72" fill="#54b948"/>
+              <path d="M164,92 L175,86 L166,80 L172,72 L160,72" fill="#54b948"/>
+              <path d="M62,56 C74,16 138,10 156,50 L176,66 C168,70 154,66 150,58 Z" fill="#e53935"/>
+              <rect x="58" y="48" width="104" height="16" rx="8" fill="#ffffff"/>
+              <circle cx="176" cy="68" r="11" fill="#ffffff"/>
+              <ellipse cx="90" cy="82" rx="12" ry="14" fill="#fffde7"/>
+              <ellipse cx="130" cy="82" rx="12" ry="14" fill="#fffde7"/>
+              <circle cx="92" cy="84" r="6" fill="#1e293b"/>
+              <circle cx="128" cy="84" r="6" fill="#1e293b"/>
+              <circle cx="94" cy="81" r="2.2" fill="#fff"/>
+              <circle cx="130" cy="81" r="2.2" fill="#fff"/>
+              <path d="M76,68 Q92,60 102,72" fill="none" stroke="#1b5e20" stroke-width="5" stroke-linecap="round"/>
+              <path d="M144,68 Q128,60 118,72" fill="none" stroke="#1b5e20" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="110" cy="95" rx="7" ry="5" fill="#2e7d32"/>
+              <path d="M84,104 Q110,120 138,100" fill="none" stroke="#1b5e20" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="52" cy="148" r="13" fill="#54b948"/>
+              <rect x="26" y="132" width="32" height="28" rx="4" fill="#f59e0b"/>
+              <rect x="39" y="132" width="6" height="28" fill="#e53935"/>
+              <rect x="26" y="143" width="32" height="6" fill="#e53935"/>
+            </svg>
+          </div>
+
+          <div class="story-pills">
+            <div class="story-pill"><span>🎁</span> <span>10 різнотипних завдань — 10 подарунків</span></div>
+            <div class="story-pill"><span>🖼️</span> <span>Пікселі, формати, сортування й порівняння</span></div>
+            <div class="story-pill"><span>🏆</span> <span>Звукові ефекти, конфеті та сертифікат!</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; align-items:center;">
+          <button id="btn-start" class="btn btn-primary btn-big">🚀 Розпочати пригоду!</button>
+          <button id="btn-sound-start" class="sound-toggle" style="color:#1e3a8a; background:#e0f2fe; border-color:#7dd3fc;">🔊 Звук: увімк.</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ІГРОВИЙ ЕКРАН ================= -->
+    <section id="screen-game" class="screen">
+      <div class="hud-card">
+        <div class="hud-top">
+          <div class="hud-stats-group">
+            <div class="hud-stat">🎁 Подарунків: <span id="gifts-count">0</span> / 10</div>
+            <div class="hud-stat">⭐ Завдання: <span id="task-num-top">1</span> / 10</div>
+            <div class="hud-stat">🎯 Спроб: <span id="attempts-count">0</span></div>
+          </div>
+          <button id="btn-sound-game" class="sound-toggle">🔊 Звук: увімк.</button>
+        </div>
+        <div class="progress-track" aria-label="Шкала прогресу">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="gifts-shelf" class="gifts-shelf" aria-label="Полиця подарунків"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="task-layout">
+          <div class="task-main">
+            <div class="task-header">
+              <span id="task-pill" class="task-pill">Завдання 1 з 10</span>
+              <span id="task-type-badge" class="task-type-badge">Вибір відповіді</span>
+            </div>
+            <h2 id="task-question" class="task-question">Завантаження...</h2>
+            <div id="task-content"></div>
+
+            <div class="task-actions">
+              <button id="btn-check" class="btn btn-green">✅ Перевірити відповідь</button>
+              <button id="btn-retry" class="btn btn-gold" style="display: none;">🔄 Спробувати ще раз</button>
+            </div>
+
+            <div id="feedback-box" class="feedback-box" role="status">
+              <span id="feedback-emoji" class="feedback-emoji">💡</span>
+              <div id="feedback-text"></div>
+            </div>
+          </div>
+
+          <aside class="companion-panel">
+            <svg id="companion-svg" class="companion-svg" viewBox="0 0 180 180">
+              <path d="M46,108 C40,136 52,164 90,164 C128,164 140,136 134,108 C128,88 112,84 90,84 C68,84 52,88 46,108 Z" fill="#54b948"/>
+              <ellipse cx="90" cy="128" rx="28" ry="24" fill="#8ce06c"/>
+              <rect x="60" y="94" width="60" height="13" rx="6" fill="#e53935"/>
+              <path d="M48,76 C40,50 60,30 90,30 C120,30 140,50 132,76 C135,90 122,102 90,102 C58,102 45,90 48,76 Z" fill="#54b948"/>
+              <path d="M52,46 C62,14 114,10 128,42 L144,54 C138,58 126,54 122,48 Z" fill="#e53935"/>
+              <rect x="48" y="40" width="84" height="13" rx="6" fill="#fff"/>
+              <circle cx="144" cy="56" r="9" fill="#fff"/>
+              <ellipse cx="74" cy="68" rx="10" ry="11" fill="#fffde7"/>
+              <ellipse cx="106" cy="68" rx="10" ry="11" fill="#fffde7"/>
+              <circle cx="75" cy="70" r="5" fill="#1e293b"/>
+              <circle cx="105" cy="70" r="5" fill="#1e293b"/>
+              <path d="M62,56 Q75,50 84,59" fill="none" stroke="#1b5e20" stroke-width="4" stroke-linecap="round"/>
+              <path d="M118,56 Q105,50 96,59" fill="none" stroke="#1b5e20" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="90" cy="79" rx="6" ry="4" fill="#2e7d32"/>
+              <path d="M69,88 Q90,100 112,86" fill="none" stroke="#1b5e20" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div id="companion-speech" class="companion-speech">Хе-хе! Спробуй повернути мій перший подарунок!</div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ФІНАЛЬНИЙ ЕКРАН ================= -->
+    <section id="screen-finish" class="screen">
+      <div class="glass-card finish-card">
+        <div class="game-badge">🎉 УРА! РІЗДВО ВРЯТОВАНО! 🎉</div>
+        <h1 class="hero-title">Вітаємо, чемпіоне!</h1>
+        <p class="hero-subtitle">
+          Ти повернув усі <strong>10 різдвяних подарунків</strong>! Навіть зелений бешкетник розчулився, став добрим і аплодує твоїм знанням!
+        </p>
+
+        <div class="certificate">
+          <div style="font-size: 2.5rem;">🏆🎄🎁</div>
+          <div style="font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.9rem;">Сертифікат переможця</div>
+          <h2 class="cert-title">Рятівник Різдва — Знавець Графіки</h2>
+          <p style="font-weight: 700; color: #334155; font-size: 1.08rem; margin: 10px 0 0;">
+            Успішно пройдено 10 завдань з теми «Растрова і векторна графіка» (6 клас)!
+          </p>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-badge">🎁 Повернуто подарунків: 10 / 10</div>
+          <div class="stat-badge">🎯 Всього спроб: <span id="final-attempts">10</span></div>
+          <div class="stat-badge">🌟 Результат: <span id="final-rank">Супер-експерт!</span></div>
+        </div>
+
+        <button id="btn-restart" class="btn btn-primary btn-big">🔁 Зіграти ще раз</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальне вікно відкриття подарунка -->
+  <div id="gift-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="gift-modal">
+      <h2 id="gift-modal-title">Подарунок повернуто!</h2>
+      <div class="gift-stage">
+        <div class="gift-glow"></div>
+        <div id="gift-surprise" class="gift-surprise">🎉</div>
+        <svg class="gift-box-anim" viewBox="0 0 120 120">
+          <rect x="18" y="54" width="84" height="58" rx="8" fill="#ef4444" stroke="#b91c1c" stroke-width="3"/>
+          <rect x="52" y="54" width="16" height="58" fill="#facc15"/>
+          <g class="gift-lid">
+            <rect x="12" y="38" width="96" height="20" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+            <rect x="52" y="38" width="16" height="20" fill="#facc15"/>
+            <path d="M60,38 C42,14 26,24 38,38 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <path d="M60,38 C78,14 94,24 82,38 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+      <p id="gift-modal-text">Ти чудово впорався із завданням!</p>
+      <button id="btn-next-task" class="btn btn-green">➡️ Наступне завдання</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. ЗВУКОВІ ЕФЕКТИ (WEB AUDIO API)
+       ===================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', startTime = 0, gainVal = 0.14) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + startTime);
+      gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startTime);
+      osc.stop(ctx.currentTime + startTime + duration + 0.02);
+    }
+
+    function playSuccessSound() {
+      playTone(523.25, 0.18, 'triangle', 0);
+      playTone(659.25, 0.18, 'triangle', 0.11);
+      playTone(783.99, 0.3, 'triangle', 0.22);
+    }
+
+    function playErrorSound() {
+      playTone(260, 0.18, 'sawtooth', 0, 0.08);
+      playTone(210, 0.24, 'sawtooth', 0.14, 0.08);
+    }
+
+    function playGiftOpenSound() {
+      playTone(587.33, 0.16, 'sine', 0, 0.12);
+      playTone(783.99, 0.18, 'sine', 0.1, 0.12);
+      playTone(1046.5, 0.35, 'triangle', 0.2, 0.15);
+    }
+
+    function playFanfareSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.14, 0.28, 0.42, 0.62, 0.76];
+      const durs = [0.14, 0.14, 0.14, 0.18, 0.14, 0.48];
+      notes.forEach((f, i) => playTone(f, durs[i], 'triangle', times[i], 0.15));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const label = soundEnabled ? '🔊 Звук: увімк.' : '🔇 Звук: вимк.';
+      document.getElementById('btn-sound-start').textContent = label;
+      document.getElementById('btn-sound-game').textContent = label;
+    }
+
+    /* =====================================================================
+       2. ДАНІ ГРИ: 10 ЗАВДАНЬ (РАСТРОВА ТА ВЕКТОРНА ГРАФІКА, 6 КЛАС)
+       ===================================================================== */
+    const TASKS = [
+      {
+        id: 1,
+        type: 'single',
+        badge: 'Вибір однієї відповіді',
+        question: 'З чого складається растрове зображення?',
+        options: [
+          'З пікселів (дрібних кольорових крапок)',
+          'З математичних формул і кривих',
+          'З відеофайлів та звукових доріжок',
+          'Лише з текстових абзаців'
+        ],
+        answer: 0,
+        hint: 'Уяви мозаїку або клітинки у зошиті — растрове зображення складається з безлічі маленьких кольорових крапок!',
+        praise: 'Правильно! Растрове зображення складається з пікселів.',
+        surprise: '🧸'
+      },
+      {
+        id: 2,
+        type: 'single',
+        badge: 'Вибір однієї відповіді',
+        question: 'Що відбувається з растровим зображенням при значному збільшенні?',
+        options: [
+          'Воно залишається ідеально чітким і гладким',
+          'З’являється «пікселізація» (сходинки) та втрачається якість',
+          'Воно автоматично перетворюється на векторне',
+          'Зменшується кількість кольорів до двох'
+        ],
+        answer: 1,
+        hint: 'Коли ми наближаємо фото, кожен піксель стає великим квадратиком.',
+        praise: 'Точно! При збільшенні растрового зображення з’являється пікселізація і втрачається чіткість.',
+        surprise: '🚗'
+      },
+      {
+        id: 3,
+        type: 'boolean',
+        badge: 'Правда чи Неправда',
+        question: 'Векторне зображення можна збільшувати в сотні разів без втрати якості.',
+        options: [
+          { label: '✅ Правда', value: true },
+          { label: '❌ Неправда', value: false }
+        ],
+        answer: true,
+        hint: 'Векторна графіка описується формулами, тому комп’ютер щоразу ідеально перемальовує лінії!',
+        praise: 'Молодець! Це правда — векторні зображення не втрачають якості при масштабуванні.',
+        surprise: '🎮'
+      },
+      {
+        id: 4,
+        type: 'multi',
+        badge: 'Множинний вибір (обери всі правильні)',
+        question: 'Обери формати файлів РАСТРОВОЇ графіки:',
+        options: [
+          { text: 'JPG', correct: true },
+          { text: 'SVG', correct: false },
+          { text: 'PNG', correct: true },
+          { text: 'PDF', correct: false },
+          { text: 'BMP', correct: true },
+          { text: 'AI', correct: false }
+        ],
+        hint: 'Потрібно вибрати рівно 3 формати: JPG, PNG та BMP (а SVG, PDF і AI — не растрові).',
+        praise: 'Браво! JPG, PNG та BMP — це популярні формати растрової графіки.',
+        surprise: '📚'
+      },
+      {
+        id: 5,
+        type: 'match',
+        badge: 'Встановлення відповідності',
+        question: 'З’єднай графічний редактор або приклад із типом графіки:',
+        pairs: [
+          { id: 1, left: 'Paint', right: 'Растрова' },
+          { id: 2, left: 'Inkscape', right: 'Векторна' },
+          { id: 3, left: 'Фотографія', right: 'Растрова' },
+          { id: 4, left: 'Логотип / Креслення', right: 'Векторна' }
+        ],
+        hint: 'Paint і фотографії — це растрова графіка; Inkscape і логотипи/креслення — векторна.',
+        praise: 'Супер! Ти бездоганно з’єднав усі пари!',
+        surprise: '🧩'
+      },
+      {
+        id: 6,
+        type: 'sort',
+        badge: 'Сортування по кошиках',
+        question: 'Розподіли 4 об’єкти у правильний кошик — «Растрова» або «Векторна»:',
+        items: [
+          { id: 's1', icon: '📷', text: 'Знімок із камери', category: 'raster' },
+          { id: 's2', icon: '😀', text: 'Смайлик із фігур у SVG', category: 'vector' },
+          { id: 's3', icon: '📄', text: 'Скан сторінки', category: 'raster' },
+          { id: 's4', icon: '🎄', text: 'Векторна схема ялинки', category: 'vector' }
+        ],
+        hint: 'Знімок і скан складаються з пікселів (растрова), а SVG-смайлик і схема ялинки — із фігур (векторна).',
+        praise: 'Чудово! Усі об’єкти потрапили до правильних кошиків!',
+        surprise: '🎨'
+      },
+      {
+        id: 7,
+        type: 'single',
+        badge: 'Вибір однієї відповіді',
+        question: 'Що таке графічний примітив у векторній графіці?',
+        options: [
+          'Найпростіші геометричні фігури: лінія, коло, прямокутник, крива',
+          'Великий файл із фотографіями високої роздільності',
+          'Старий монітор із чорно-білим екраном',
+          'Кнопка для вимкнення комп’ютера'
+        ],
+        answer: 0,
+        hint: 'Слово «примітив» означає простий елемент — саме з простих фігур будуються векторні малюнки.',
+        praise: 'Правильно! Графічні примітиви — це лінія, коло, прямокутник, крива тощо.',
+        surprise: '🚀'
+      },
+      {
+        id: 8,
+        type: 'input',
+        badge: 'Впиши відповідь',
+        question: 'Як називається найменший кольоровий елемент (крапка) растрового зображення?',
+        accepted: ['піксель'],
+        placeholder: 'Введи слово сюди...',
+        hint: 'Це слово починається на «п» і закінчується на «ль» (7 літер).',
+        praise: 'Ідеально! Найменший елемент растрового зображення — піксель!',
+        surprise: '🎧'
+      },
+      {
+        id: 9,
+        type: 'visual',
+        badge: 'Візуальне порівняння',
+        question: 'Роздивися збільшені фрагменти різдвяної ялинки. Яке із цих зображень є ВЕКТОРНИМ?',
+        answer: 'B',
+        hint: 'Згадай: векторне зображення при збільшенні залишається чітким і без «сходинок»!',
+        praise: 'Саме так! Зображення Б — векторне, адже його краї залишаються ідеально рівними!',
+        surprise: '⚽'
+      },
+      {
+        id: 10,
+        type: 'single',
+        badge: 'Фінальне завдання!',
+        question: 'Яку перевагу має векторний файл із простою ілюстрацією (наприклад, логотипом) порівняно з растровим?',
+        options: [
+          'Значно менший розмір файлу',
+          'Його неможливо відкрити на комп’ютері',
+          'Він займає в 100 разів більше місця на диску',
+          'У ньому завжди розмиті краї'
+        ],
+        answer: 0,
+        hint: 'Зберігати кілька формул набагато економніше, ніж мільйони кольорових пікселів!',
+        praise: 'УРА! Останній подарунок повернуто! Ти справжній знавець графіки!',
+        surprise: '👑'
+      }
+    ];
+
+    /* =====================================================================
+       3. СТАН ГРИ ТА DOM-ЕЛЕМЕНТИ
+       ===================================================================== */
+    let currentTaskIndex = 0;
+    let totalAttempts = 0;
+    let unlockedCount = 0;
+
+    let selectedSingle = null;
+    let selectedMulti = new Set();
+    let matchLeftSelected = null;
+    let userMatches = {};
+    let userSorts = {};
+
+    const screens = {
+      start: document.getElementById('screen-start'),
+      game: document.getElementById('screen-game'),
+      finish: document.getElementById('screen-finish')
+    };
+
+    const elGiftsCount = document.getElementById('gifts-count');
+    const elTaskNumTop = document.getElementById('task-num-top');
+    const elAttemptsCount = document.getElementById('attempts-count');
+    const elProgressFill = document.getElementById('progress-fill');
+    const elGiftsShelf = document.getElementById('gifts-shelf');
+
+    const elTaskPill = document.getElementById('task-pill');
+    const elTaskTypeBadge = document.getElementById('task-type-badge');
+    const elTaskQuestion = document.getElementById('task-question');
+    const elTaskContent = document.getElementById('task-content');
+
+    const btnCheck = document.getElementById('btn-check');
+    const btnRetry = document.getElementById('btn-retry');
+    const elFeedbackBox = document.getElementById('feedback-box');
+    const elFeedbackEmoji = document.getElementById('feedback-emoji');
+    const elFeedbackText = document.getElementById('feedback-text');
+
+    const elCompanionSvg = document.getElementById('companion-svg');
+    const elCompanionSpeech = document.getElementById('companion-speech');
+
+    const elGiftModal = document.getElementById('gift-modal');
+    const elGiftModalTitle = document.getElementById('gift-modal-title');
+    const elGiftModalText = document.getElementById('gift-modal-text');
+    const elGiftSurprise = document.getElementById('gift-surprise');
+    const btnNextTask = document.getElementById('btn-next-task');
+
+    /* =====================================================================
+       4. ГІРЛЯНДА, ПОЛИЦЯ ПОДАРУНКІВ ТА ЕКРАНИ
+       ===================================================================== */
+    function initGarland() {
+      const garland = document.getElementById('garland');
+      const count = Math.max(12, Math.floor(window.innerWidth / 54));
+      garland.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('div');
+        b.className = 'bulb';
+        garland.appendChild(b);
+      }
+    }
+
+    function renderGiftsShelf() {
+      elGiftsShelf.innerHTML = '';
+      for (let i = 0; i < TASKS.length; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'gift-slot' + (i < unlockedCount ? ' unlocked' : '');
+        slot.innerHTML = i < unlockedCount ? '🎁' : `<span class="slot-num">${i + 1}</span>`;
+        elGiftsShelf.appendChild(slot);
+      }
+    }
+
+    function updateHUD() {
+      elGiftsCount.textContent = unlockedCount;
+      elTaskNumTop.textContent = Math.min(currentTaskIndex + 1, TASKS.length);
+      elAttemptsCount.textContent = totalAttempts;
+      elProgressFill.style.width = `${(unlockedCount / TASKS.length) * 100}%`;
+      renderGiftsShelf();
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetFeedback() {
+      elFeedbackBox.className = 'feedback-box';
+      elFeedbackText.innerHTML = '';
+      btnCheck.style.display = 'inline-flex';
+      btnRetry.style.display = 'none';
+      elCompanionSvg.classList.remove('shake', 'happy');
+    }
+
+    /* =====================================================================
+       5. РЕНДЕРИНГ 10 РІЗНОТИПНИХ ЗАВДАНЬ
+       ===================================================================== */
+    function renderTask() {
+      const task = TASKS[currentTaskIndex];
+      selectedSingle = null;
+      selectedMulti = new Set();
+      matchLeftSelected = null;
+      userMatches = {};
+      userSorts = {};
+      resetFeedback();
+
+      elTaskPill.textContent = `Завдання ${task.id} з ${TASKS.length}`;
+      elTaskTypeBadge.textContent = task.badge;
+      elTaskQuestion.textContent = task.question;
+      elTaskContent.innerHTML = '';
+
+      const phrases = [
+        'Хе-хе! Ану спробуй це завдання!',
+        'Растрова чи векторна? Ой, не підказуй!',
+        'Цей подарунок добре захований!',
+        'Покажи, що ти знаєш про пікселі!',
+        'Невже ти впораєшся?!'
+      ];
+      elCompanionSpeech.textContent = phrases[currentTaskIndex % phrases.length];
+
+      if (task.type === 'single') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid';
+        const letters = ['А', 'Б', 'В', 'Г'];
+        task.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${opt}</span>`;
+          btn.addEventListener('click', () => {
+            grid.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedSingle = idx;
+          });
+          grid.appendChild(btn);
+        });
+        elTaskContent.appendChild(grid);
+      }
+
+      else if (task.type === 'boolean') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid two-col';
+        task.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.style.justifyContent = 'center';
+          btn.style.fontSize = '1.25rem';
+          btn.innerHTML = `<span>${opt.label}</span>`;
+          btn.addEventListener('click', () => {
+            grid.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedSingle = opt.value;
+          });
+          grid.appendChild(btn);
+        });
+        elTaskContent.appendChild(grid);
+      }
+
+      else if (task.type === 'multi') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid two-col';
+        task.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.innerHTML = `<span class="opt-letter">☐</span><span>${opt.text}</span>`;
+          btn.addEventListener('click', () => {
+            if (selectedMulti.has(idx)) {
+              selectedMulti.delete(idx);
+              btn.classList.remove('selected');
+              btn.querySelector('.opt-letter').textContent = '☐';
+            } else {
+              selectedMulti.add(idx);
+              btn.classList.add('selected');
+              btn.querySelector('.opt-letter').textContent = '✓';
+            }
+          });
+          grid.appendChild(btn);
+        });
+        elTaskContent.appendChild(grid);
+      }
+
+      else if (task.type === 'match') {
+        const rightUnique = [
+          { key: 'Растрова', label: 'Растрова (редактор)' },
+          { key: 'Векторна', label: 'Векторна (редактор)' },
+          { key: 'Растрова_2', label: 'Растрова (приклад)' },
+          { key: 'Векторна_2', label: 'Векторна (приклад)' }
+        ];
+        const info = document.createElement('p');
+        info.style.cssText = 'margin:0 0 10px; font-weight:700; color:#475569; font-size:0.96rem;';
+        info.textContent = 'Клікни спочатку на елемент зліва, а потім на відповідний тип справа:';
+        elTaskContent.appendChild(info);
+
+        const preview = document.createElement('div');
+        preview.id = 'pairs-preview';
+        preview.className = 'pairs-preview';
+        elTaskContent.appendChild(preview);
+
+        const grid = document.createElement('div');
+        grid.className = 'match-grid';
+        const colLeft = document.createElement('div');
+        colLeft.innerHTML = '<div class="match-col-title">Об’єкт / Редактор</div>';
+        const colRight = document.createElement('div');
+        colRight.innerHTML = '<div class="match-col-title">Тип графіки</div>';
+
+        const rightBtns = [
+          { rightId: 1, text: 'Растрова' },
+          { rightId: 2, text: 'Векторна' },
+          { rightId: 3, text: 'Растрова' },
+          { rightId: 4, text: 'Векторна' }
+        ];
+
+        task.pairs.forEach(p => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'match-btn';
+          b.dataset.leftId = p.id;
+          b.textContent = p.left;
+          b.addEventListener('click', () => {
+            matchLeftSelected = p.id;
+            colLeft.querySelectorAll('.match-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+          });
+          colLeft.appendChild(b);
+        });
+
+        rightBtns.forEach(r => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'match-btn';
+          b.dataset.rightId = r.rightId;
+          b.textContent = r.text;
+          b.addEventListener('click', () => {
+            if (matchLeftSelected === null) return;
+            Object.keys(userMatches).forEach(k => {
+              if (userMatches[k].rightId === r.rightId) delete userMatches[k];
+            });
+            userMatches[matchLeftSelected] = { rightId: r.rightId, text: r.text };
+            matchLeftSelected = null;
+            colLeft.querySelectorAll('.match-btn').forEach(x => x.classList.remove('active'));
+            updateMatchUI(task, colLeft, colRight, preview);
+          });
+          colRight.appendChild(b);
+        });
+
+        grid.appendChild(colLeft);
+        grid.appendChild(colRight);
+        elTaskContent.appendChild(grid);
+      }
+
+      else if (task.type === 'sort') {
+        const list = document.createElement('div');
+        list.className = 'sort-list';
+        task.items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'sort-row';
+          row.innerHTML = `<div class="sort-label"><span>${item.icon}</span><span>${item.text}</span></div>`;
+          const btns = document.createElement('div');
+          btns.className = 'sort-btns';
+
+          const bRaster = document.createElement('button');
+          bRaster.type = 'button';
+          bRaster.className = 'basket-btn';
+          bRaster.textContent = 'Растрова';
+
+          const bVector = document.createElement('button');
+          bVector.type = 'button';
+          bVector.className = 'basket-btn';
+          bVector.textContent = 'Векторна';
+
+          bRaster.addEventListener('click', () => {
+            userSorts[item.id] = 'raster';
+            bRaster.classList.add('selected-raster');
+            bVector.classList.remove('selected-vector');
+          });
+          bVector.addEventListener('click', () => {
+            userSorts[item.id] = 'vector';
+            bVector.classList.add('selected-vector');
+            bRaster.classList.remove('selected-raster');
+          });
+
+          btns.appendChild(bRaster);
+          btns.appendChild(bVector);
+          row.appendChild(btns);
+          list.appendChild(row);
+        });
+        elTaskContent.appendChild(list);
+      }
+
+      else if (task.type === 'input') {
+        const wrap = document.createElement('div');
+        wrap.className = 'text-input-wrap';
+        wrap.innerHTML = `
+          <input id="answer-input" type="text" class="game-input" placeholder="${task.placeholder}" autocomplete="off" />
+          <div class="input-hint">💡 Підказка: відповідь — одне слово в однині.</div>
+        `;
+        elTaskContent.appendChild(wrap);
+        setTimeout(() => {
+          const inp = document.getElementById('answer-input');
+          if (inp) {
+            inp.addEventListener('keydown', e => {
+              if (e.key === 'Enter') checkAnswer();
+            });
+          }
+        }, 50);
+      }
+
+      else if (task.type === 'visual') {
+        const grid = document.createElement('div');
+        grid.className = 'visual-compare';
+
+        const cardA = document.createElement('div');
+        cardA.className = 'visual-card';
+        cardA.innerHTML = `
+          <svg viewBox="0 0 120 120" aria-label="Піксельна ялинка">
+            <!-- Растрова / піксельна ялинка зі сходинками -->
+            <rect x="52" y="10" width="16" height="16" fill="#facc15"/>
+            <rect x="44" y="26" width="32" height="14" fill="#16a34a"/>
+            <rect x="34" y="40" width="52" height="14" fill="#15803d"/>
+            <rect x="24" y="54" width="72" height="14" fill="#16a34a"/>
+            <rect x="36" y="68" width="48" height="10" fill="#15803d"/>
+            <rect x="16" y="78" width="88" height="16" fill="#14532d"/>
+            <rect x="50" y="94" width="20" height="18" fill="#78350f"/>
+            <rect x="44" y="44" width="10" height="10" fill="#ef4444"/>
+            <rect x="68" y="58" width="10" height="10" fill="#3b82f6"/>
+            <rect x="30" y="80" width="10" height="10" fill="#fde047"/>
+          </svg>
+          <div class="visual-title">Зображення А</div>
+        `;
+
+        const cardB = document.createElement('div');
+        cardB.className = 'visual-card';
+        cardB.innerHTML = `
+          <svg viewBox="0 0 120 120" aria-label="Векторна чітка ялинка">
+            <!-- Векторна чітка ялинка -->
+            <rect x="52" y="92" width="16" height="20" rx="2" fill="#78350f"/>
+            <polygon points="60,22 28,62 92,62" fill="#16a34a"/>
+            <polygon points="60,40 20,82 100,82" fill="#15803d"/>
+            <polygon points="60,58 12,96 108,96" fill="#14532d"/>
+            <polygon points="60,6 63,16 74,16 65,22 68,32 60,26 52,32 55,22 46,16 57,16" fill="#facc15"/>
+            <circle cx="48" cy="54" r="5" fill="#ef4444"/>
+            <circle cx="72" cy="72" r="5" fill="#3b82f6"/>
+            <circle cx="38" cy="86" r="5" fill="#fde047"/>
+          </svg>
+          <div class="visual-title">Зображення Б</div>
+        `;
+
+        cardA.addEventListener('click', () => {
+          cardA.classList.add('selected');
+          cardB.classList.remove('selected');
+          selectedSingle = 'A';
+        });
+        cardB.addEventListener('click', () => {
+          cardB.classList.add('selected');
+          cardA.classList.remove('selected');
+          selectedSingle = 'B';
+        });
+
+        grid.appendChild(cardA);
+        grid.appendChild(cardB);
+        elTaskContent.appendChild(grid);
+      }
+
+      updateHUD();
+    }
+
+    function updateMatchUI(task, colLeft, colRight, preview) {
+      colLeft.querySelectorAll('.match-btn').forEach(b => {
+        b.classList.remove('paired-1', 'paired-2', 'paired-3', 'paired-4');
+        const id = Number(b.dataset.leftId);
+        if (userMatches[id]) b.classList.add(`paired-${id}`);
+      });
+      colRight.querySelectorAll('.match-btn').forEach(b => {
+        b.classList.remove('paired-1', 'paired-2', 'paired-3', 'paired-4');
+        const rId = Number(b.dataset.rightId);
+        const foundLeft = Object.keys(userMatches).find(k => userMatches[k].rightId === rId);
+        if (foundLeft) b.classList.add(`paired-${foundLeft}`);
+      });
+
+      preview.innerHTML = '';
+      task.pairs.forEach(p => {
+        if (userMatches[p.id]) {
+          const chip = document.createElement('span');
+          chip.className = 'pair-chip';
+          chip.textContent = `${p.left} → ${userMatches[p.id].text}`;
+          preview.appendChild(chip);
+        }
+      });
+    }
+
+    /* =====================================================================
+       6. ПЕРЕВІРКА ВІДПОВІДЕЙ
+       ===================================================================== */
+    function checkAnswer() {
+      const task = TASKS[currentTaskIndex];
+      let isAnswered = true;
+      let isCorrect = false;
+
+      if (task.type === 'single' || task.type === 'boolean' || task.type === 'visual') {
+        if (selectedSingle === null) isAnswered = false;
+        else isCorrect = (selectedSingle === task.answer);
+      } else if (task.type === 'multi') {
+        if (selectedMulti.size === 0) isAnswered = false;
+        else isCorrect = task.options.every((opt, idx) => opt.correct === selectedMulti.has(idx));
+      } else if (task.type === 'match') {
+        if (Object.keys(userMatches).length < task.pairs.length) isAnswered = false;
+        else isCorrect = task.pairs.every(p => userMatches[p.id].text === p.right);
+      } else if (task.type === 'sort') {
+        if (Object.keys(userSorts).length < task.items.length) isAnswered = false;
+        else isCorrect = task.items.every(item => userSorts[item.id] === item.category);
+      } else if (task.type === 'input') {
+        const inp = document.getElementById('answer-input');
+        const val = (inp ? inp.value : '').trim().toLowerCase();
+        if (!val) isAnswered = false;
+        else isCorrect = task.accepted.includes(val);
+      }
+
+      if (!isAnswered) {
+        elFeedbackBox.className = 'feedback-box show error';
+        elFeedbackEmoji.textContent = '🤔';
+        elFeedbackText.textContent = 'Спочатку дай відповідь на завдання, а потім натисни «Перевірити»!';
+        return;
+      }
+
+      totalAttempts++;
+      updateHUD();
+
+      if (isCorrect) {
+        unlockedCount = Math.max(unlockedCount, currentTaskIndex + 1);
+        updateHUD();
+        playSuccessSound();
+        elCompanionSvg.classList.add('happy');
+        elCompanionSpeech.textContent = 'Ой-ой! Ти повернув ще один подарунок!';
+        elFeedbackBox.className = 'feedback-box show success';
+        elFeedbackEmoji.textContent = '🎉';
+        elFeedbackText.textContent = task.praise;
+        setTimeout(() => openGiftModal(task), 420);
+      } else {
+        playErrorSound();
+        elCompanionSvg.classList.add('shake');
+        elCompanionSpeech.textContent = 'Хі-хі! Не вийшло, спробуй ще раз!';
+        elFeedbackBox.className = 'feedback-box show error';
+        elFeedbackEmoji.textContent = '💡';
+        elFeedbackText.innerHTML = `Майже вийшло! Ось підказка: <strong>${task.hint}</strong>`;
+        btnCheck.style.display = 'none';
+        btnRetry.style.display = 'inline-flex';
+      }
+    }
+
+    function openGiftModal(task) {
+      playGiftOpenSound();
+      elGiftModalTitle.textContent = `Подарунок №${task.id} повернуто!`;
+      elGiftModalText.textContent = task.praise;
+      elGiftSurprise.textContent = task.surprise;
+      btnNextTask.textContent = (currentTaskIndex === TASKS.length - 1)
+        ? '🏆 До фінального привітання!'
+        : '➡️ Наступне завдання';
+      elGiftModal.classList.add('show');
+    }
+
+    function nextStep() {
+      elGiftModal.classList.remove('show');
+      if (currentTaskIndex < TASKS.length - 1) {
+        currentTaskIndex++;
+        renderTask();
+      } else {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      document.getElementById('final-attempts').textContent = totalAttempts;
+      const rankEl = document.getElementById('final-rank');
+      if (totalAttempts <= 11) rankEl.textContent = 'Легенда комп’ютерної графіки! 🥇';
+      else if (totalAttempts <= 15) rankEl.textContent = 'Супер-експерт! 🌟';
+      else rankEl.textContent = 'Справжній рятівник! 🎄';
+
+      showScreen('finish');
+      playFanfareSound();
+      startConfetti();
+    }
+
+    function restartGame() {
+      currentTaskIndex = 0;
+      totalAttempts = 0;
+      unlockedCount = 0;
+      stopConfetti();
+      showScreen('game');
+      renderTask();
+    }
+
+    /* =====================================================================
+       7. ПОДІЇ КНОПОК
+       ===================================================================== */
+    document.getElementById('btn-start').addEventListener('click', () => {
+      getAudioCtx();
+      playSuccessSound();
+      showScreen('game');
+      renderTask();
+    });
+    document.getElementById('btn-sound-start').addEventListener('click', toggleSound);
+    document.getElementById('btn-sound-game').addEventListener('click', toggleSound);
+    btnCheck.addEventListener('click', checkAnswer);
+    btnRetry.addEventListener('click', () => {
+      resetFeedback();
+      elCompanionSpeech.textContent = 'Зберися! У тебе точно вийде!';
+    });
+    btnNextTask.addEventListener('click', nextStep);
+    document.getElementById('btn-restart').addEventListener('click', restartGame);
+
+    /* =====================================================================
+       8. СНІГ ТА КОНФЕТІ (CANVAS)
+       ===================================================================== */
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let snowflakes = [];
+    let confettiPieces = [];
+    let confettiRaf = null;
+    const confettiColors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899', '#fb923c'];
+
+    function resizeCanvases() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function initSnow() {
+      snowflakes = [];
+      const count = Math.min(90, Math.floor(window.innerWidth / 16));
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: Math.random() * 3.4 + 1.4,
+          d: Math.random() * 1.1 + 0.45,
+          drift: (Math.random() - 0.5) * 0.8
+        });
+      }
+    }
+
+    function drawSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowCtx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      snowCtx.beginPath();
+      for (const f of snowflakes) {
+        snowCtx.moveTo(f.x, f.y);
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      }
+      snowCtx.fill();
+      for (const f of snowflakes) {
+        f.y += f.d;
+        f.x += f.drift;
+        if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
+        if (f.x > snowCanvas.width + 6) f.x = -6;
+        if (f.x < -6) f.x = snowCanvas.width + 6;
+      }
+      requestAnimationFrame(drawSnow);
+    }
+
+    function startConfetti() {
+      confettiPieces = [];
+      for (let i = 0; i < 140; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          w: Math.random() * 10 + 6,
+          h: Math.random() * 6 + 4,
+          color: confettiColors[i % confettiColors.length],
+          speed: Math.random() * 3.5 + 2,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.16
+        });
+      }
+      if (!confettiRaf) loopConfetti();
+    }
+
+    function loopConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (const p of confettiPieces) {
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.angle);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+        p.y += p.speed;
+        p.angle += p.spin;
+        if (p.y > confettiCanvas.height + 20) {
+          p.y = -15;
+          p.x = Math.random() * confettiCanvas.width;
+        }
+      }
+      confettiRaf = requestAnimationFrame(loopConfetti);
+    }
+
+    function stopConfetti() {
+      if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = null; }
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    window.addEventListener('resize', () => {
+      initGarland();
+      resizeCanvases();
+    });
+
+    initGarland();
+    resizeCanvases();
+    initSnow();
+    drawSnow();
+    renderGiftsShelf();
+  </script>
+</body>
+</html>
